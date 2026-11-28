@@ -16,8 +16,9 @@ dotenv.config();
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploads = path.resolve(__dirname, '../uploads');
+const frontendDist = path.resolve(__dirname, '../../frontend/dist');
 fs.mkdirSync(uploads,{recursive:true});
-app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
 app.use(express.json({limit:'1mb'}));
 app.use('/uploads', express.static(uploads));
 
@@ -152,6 +153,16 @@ app.get('/api/admin/users',authRequired,adminRequired,asyncRoute(async(req,res)=
   res.json({success:true,data:r.rows});
 }));
 
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+  app.get('*',(req,res)=>{
+    if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+      return res.status(404).json({success:false,message:'Yo‘l topilmadi.'});
+    }
+    res.sendFile(path.join(frontendDist,'index.html'));
+  });
+}
+
 app.use((err,req,res,next)=>{
   console.error(err);
   if(err instanceof z.ZodError) return res.status(400).json({success:false,message:err.issues[0]?.message||'Ma’lumot noto‘g‘ri.'});
@@ -159,4 +170,4 @@ app.use((err,req,res,next)=>{
   res.status(500).json({success:false,message:err.message||'Server xatosi.'});
 });
 const port=process.env.PORT||4000;
-app.listen(port,()=>console.log(`FindBack AI API: http://localhost:${port}/api`));
+app.listen(port,()=>console.log(`FindBack AI: http://localhost:${port}`));

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: findback-ai
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    preDeployCommand: psql "$DATABASE_URL" -f sql/schema.sql
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: findback-ai-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+
+databases:
+  - name: findback-ai-db
+    plan: free
